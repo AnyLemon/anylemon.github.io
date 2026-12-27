@@ -75,16 +75,21 @@ export function projectPage(context) {
   const hiddenRepos = [
     site.repo, ...site.exclude, ...context.projects.flatMap(p => [p.project, p.repo]).filter(Boolean),
   ]
+  const exclude = new Set(hiddenRepos.map(name => name.toLowerCase()))
+  const snapshot = (context.catalog || []).filter(r =>
+    /^[a-zA-Z0-9_.-]+$/.test(r.name) && !exclude.has(r.name.toLowerCase()) && r.url === profile + '/' + r.name)
+  const card = repo => `<a class="repo-card" target="_blank" rel="noopener noreferrer"${repo ? ` href="${esc(repo.url)}"` : ''}>
+        <h3>${icon('book-marked',20)}<span>${repo ? esc(repo.name) : ''}</span>${icon('arrow-up-right',18)}</h3>
+        <p>${repo ? esc(repo.description || '在 GitHub 查看项目说明') : ''}</p>
+        <small>${repo ? esc([repo.language,repo.archived && '已归档'].filter(Boolean).join(' · ')) : ''}</small></a>`
   return `<div class="wrap index-page">
     ${sectionIntro('项目文档','从项目首页开始，也可以直接打开常用章节。',
         `<a class="btn github-more" href="${profile}?tab=repositories" target="_blank" rel="noopener noreferrer">${github}GitHub 仓库${icon('arrow-up-right',16)}</a>`)}
     ${projectList(context)}
-    <section class="repo-section" data-owner="${site.owner}" data-exclude="${esc(JSON.stringify(hiddenRepos))}" hidden>
+    <section class="repo-section" data-source="snapshot" data-owner="${site.owner}" data-exclude="${esc(JSON.stringify(hiddenRepos))}" ${snapshot.length ? '' : 'hidden'}>
       <div class="section-title"><h2>${icon('folder-git-2',25)}更多公开项目</h2></div>
-      <div class="repo-grid"></div>
-      <template id="repo-template"><a class="repo-card" target="_blank" rel="noopener noreferrer">
-        <h3>${icon('book-marked',20)}<span></span>${icon('arrow-up-right',18)}</h3>
-        <p></p><small></small></a></template>
+      <div class="repo-grid">${snapshot.map(card).join('')}</div>
+      <template id="repo-template">${card()}</template>
     </section>
     <section class="home-section project-directory">
       <div class="section-title"><h2>${icon('book-open-text',25)}文档目录</h2></div>

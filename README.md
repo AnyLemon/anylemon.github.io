@@ -28,7 +28,9 @@ icon: pen-line
 
 ## 新项目如何收录
 
-打开 [项目页](https://anylemon.github.io/projects/) 时，浏览器通过 [GitHub 公开仓库接口](https://docs.github.com/en/rest/repos/repos#list-repositories-for-a-user) 查询 AnyLemon 的公开项目。已有手册的同名项目、文档站本身、私有仓库、停用仓库、Fork 以及 `site.mjs` 中列为 `exclude` 的仓库会跳过。新项目卡片用仓库名、简介和语言，点击进入 GitHub。页面不需要令牌。接口暂时不可用时，读者仍可阅读全部站内文档或使用“GitHub 仓库”链接。
+每次发布时，GitHub Actions 通过 [GitHub 公开仓库接口](https://docs.github.com/en/rest/repos/repos#list-repositories-for-a-user) 获取 AnyLemon 的公开项目，将目录一并写入 [项目页](https://anylemon.github.io/projects/)。读者打开页面时还会实时查询更新。接口暂时不可用时保留本次发布的目录和“GitHub 仓库”入口。发布流程使用内置的只读凭据，网页只发匿名请求，无需另配密钥。
+
+已有手册的同名项目、文档站本身、私有仓库、停用仓库、Fork 以及 `site.mjs` 中列为 `exclude` 的仓库会跳过。新项目卡片展示仓库名、简介和语言，点击进入 GitHub。新建、重命名或转为私有后，可以在 [发布工作流](https://github.com/AnyLemon/anylemon.github.io/actions/workflows/pages.yml) 点 **Run workflow** 立即更新静态列表。若仅需本地检查目录，可在构建前执行 `node scripts/catalog.mjs`。
 
 要写自己的完整手册，在 [项目目录](https://github.com/AnyLemon/anylemon.github.io/tree/main/content/projects) 中新建 `my-app/index.md`。目录名用小写英文、数字、短横线或下划线。`repo` 填本人名下的公开仓库名，尚未公开的项目可以省略。下方例子中的仓库名请换成实际名称。
 

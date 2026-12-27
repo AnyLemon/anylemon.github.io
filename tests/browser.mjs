@@ -5,6 +5,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { once } from 'node:events'
 import { site } from '../site.mjs'
+import { loadContent } from '../scripts/content.mjs'
+import { projectPage } from '../scripts/collections.mjs'
+import { layout } from '../scripts/layout.mjs'
 
 const executablePath = [
   process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -159,17 +162,22 @@ async function testWalk(width) {
 
 async function testRepoList() {
   const page = await makePage(1180)
+  const fallback = {url:'https://github.com/'+site.owner+'/cached',name:'cached',language:'TypeScript'}
+  const body = layout({path:'/projects/',title:'项目文档'},projectPage({...loadContent(),catalog:[fallback]}))
+  await page.route(base + '/projects/',r => r.fulfill({contentType:'text/html; charset=utf-8',body}))
   const info = {owner:{login:site.owner}, name:'sample-project',private:false,fork:false,description:'<b>示例</b>'}
   await page.route('https://api.github.com/**', r => r.fulfill({json:[info,{...info,name:site.repo},{...info,name:'private',private:true},{...info,name:'fork',fork:true},{...info,name:'jiawuzhi'}]}))
   await at(page,'/projects/')
-  await page.locator('.repo-card').waitFor()
+  await page.locator('[data-source="live"] .repo-card').waitFor()
   assert.equal(await page.locator('.repo-card').count(),1)
   assert.equal(await page.locator('.repo-card p').textContent(),'<b>示例</b>')
   assert.equal(await page.locator('.repo-card').getAttribute('href'),'https://github.com/'+site.owner+'/sample-project')
   await page.route('https://api.github.com/**', r => r.abort())
-  await page.reload()
+  await page.reload({waitUntil:'networkidle'})
   await page.locator('.project-card').first().waitFor()
-  assert.equal(await page.locator('.repo-section').isVisible(),false)
+  assert.equal(await page.locator('.repo-section').isVisible(),true)
+  assert.equal(await page.locator('.repo-card h3 span').textContent(),'cached')
+  assert.equal(await page.locator('.repo-section').getAttribute('data-source'),'snapshot')
   await page.close()
   console.log('公开项目入口与接口不可用时的阅读检查通过')
 }

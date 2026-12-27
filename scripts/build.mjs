@@ -75,6 +75,9 @@ ${paths.map(p => `<url><loc>${url(p.path)}</loc>${p.date ? `<lastmod>${p.date}</
 export function build() {
   process.chdir(root)
   const context = loadContent()
+  if (existsSync('.local/public-catalog.json')) {
+    context.catalog = JSON.parse(readFileSync('.local/public-catalog.json','utf8'))
+  }
   const sections = [
     ['/', site.subtitle, homepage(context)],
     ['/projects/','项目文档',projectPage(context)],

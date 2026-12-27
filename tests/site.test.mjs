@@ -5,7 +5,8 @@ import { site } from '../site.mjs'
 import { loadContent, parsePage, renderMarkdown } from '../scripts/content.mjs'
 import { rank } from '../assets/search.mjs'
 import { restock } from '../assets/workshop.mjs'
-import { publicProjects } from '../assets/projects.mjs'
+import { publicProjects, fetchProjects } from '../assets/projects.mjs'
+import { projectPage } from '../scripts/collections.mjs'
 import { parse as yaml } from 'yaml'
 
 const read = file => readFileSync('dist/' + file,'utf8')
@@ -124,4 +125,28 @@ test('只部署静态站点，流水线配置有效', () => {
     assert.ok(!/(?:^|\/)(?:node_modules|\.git|\.env|\.local|data|backups|photos)(\/|$)|\.(?:sqlite|zip|pem|key)$/i.test(file),file)
   }
   assert.ok(existsSync('dist/.nojekyll'))
+})
+
+test('公开仓库列表完整翻页，重复项目只渲染一次，接口异常不返回半份列表', async () => {
+  const repo = {owner:{login:site.owner}, name:'sample', private:false, fork:false}
+  const page1 = Array.from({length:100},(_,i)=>({...repo,name:'repo-'+i}))
+  const page2 = [page1.at(-1),{...repo,name:'new-name',description:'<b>标题</b>'},{...repo,private:true}]
+  let blocked = false
+  async function request(url,opts) {
+    const target = new URL(url)
+    assert.equal(target.hostname,'api.github.com')
+    assert.equal(opts.credentials,'omit')
+    assert.deepEqual(opts.headers,{})
+    if (target.searchParams.get('page') === '1') return Response.json(page1,{headers:{link:'<https://api.github.com/>; rel="next"'}})
+    if (blocked) return new Response(null,{status:403})
+    return Response.json(page2)
+  }
+  const catalog = await fetchProjects(site.owner,[],{request})
+  assert.equal(catalog.length,101)
+  assert.equal(catalog.at(-1).name,'new-name')
+  const html = projectPage({...docs, catalog})
+  assert.ok(html.includes('&lt;b&gt;标题&lt;/b&gt;'))
+  assert.ok(!html.includes('<b>标题</b>'))
+  blocked = true
+  await assert.rejects(fetchProjects(site.owner,[],{request}),/403/)
 })
