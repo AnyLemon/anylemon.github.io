@@ -1,4 +1,4 @@
-import { readFileSync, copyFileSync, cpSync, writeFileSync, mkdirSync, rmSync, lstatSync, existsSync } from 'node:fs'
+import { constants, readdirSync, readFileSync, copyFileSync, cpSync, writeFileSync, mkdirSync, rmSync, lstatSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { site } from '../site.mjs'
@@ -16,6 +16,18 @@ const write = (path, value) => {
   writeFileSync(output, value)
 }
 
+// 允许多个项目共用目录，独占检查只用于实际文件。
+export function mergeAssets(source, target) {
+  mkdirSync(target, {recursive:true})
+  for (const item of readdirSync(source, {withFileTypes:true})) {
+    const from = join(source, item.name)
+    const to = join(target, item.name)
+    if (item.isDirectory()) mergeAssets(from, to)
+    else if (item.isFile()) copyFileSync(from, to, constants.COPYFILE_EXCL)
+    else throw new Error('不支持的公开资源类型 ' + from)
+  }
+}
+
 function publicFiles(context) {
   cpSync('public', out, {recursive:true})
   cpSync('assets', join(out,'assets'), {recursive:true})
@@ -23,7 +35,7 @@ function publicFiles(context) {
   for (const {project} of context.projects) {
     for (const target of ['assets','img','downloads']) {
       const dir = join(context.root,'projects',project,'public',target)
-      if (existsSync(dir)) cpSync(dir,join(out,target), {recursive:true,force:false,errorOnExist:true})
+      if (existsSync(dir)) mergeAssets(dir,join(out,target))
     }
   }
   mkdirSync(join(out, 'fonts'), { recursive:true })

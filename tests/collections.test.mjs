@@ -1,19 +1,39 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { loadContent } from '../scripts/content.mjs'
 import { homepage, collectionPage, projectPage } from '../scripts/collections.mjs'
 import { reader } from '../scripts/reader.mjs'
-import { searchIndex } from '../scripts/build.mjs'
+import { mergeAssets, searchIndex } from '../scripts/build.mjs'
 
-test('空站、独立博客和两个项目可以按需组合，分类不依赖项目名', t => {
+function fixture(t) {
   const local = resolve('.local')
   mkdirSync(local,{recursive:true})
   const root = mkdtempSync(join(local,'test-content-'))
   t.after(()=>{
     if (resolve(root).startsWith(local + sep + 'test-content-')) rmSync(root,{recursive:true})
   })
+  return root
+}
+
+test('可合并已有的素材目录，遇到同名文件时保留原件并报错', t => {
+  const root = fixture(t)
+  const from = join(root,'input')
+  const out = join(root,'assets')
+  for (const dir of [from,out]) mkdirSync(join(dir,'icons'),{recursive:true})
+  writeFileSync(join(out,'icons','original.svg'),'original')
+  writeFileSync(join(from,'icons','new.svg'),'new')
+  mergeAssets(from,out)
+  assert.equal(readFileSync(join(out,'icons','new.svg'),'utf8'),'new')
+  writeFileSync(join(from,'icons','new.svg'),'replacement')
+  assert.throws(()=>mergeAssets(from,out),{code:'EEXIST'})
+  assert.equal(readFileSync(join(out,'icons','new.svg'),'utf8'),'new')
+  assert.equal(readFileSync(join(out,'icons','original.svg'),'utf8'),'original')
+})
+
+test('空站、独立博客和两个项目可以按需组合，分类不依赖项目名', t => {
+  const root = fixture(t)
   function page(path,title,fields='') {
     const file = join(root,path)
     mkdirSync(dirname(file),{recursive:true})
