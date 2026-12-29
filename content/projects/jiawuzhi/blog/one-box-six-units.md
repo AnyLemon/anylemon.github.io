@@ -1,7 +1,7 @@
 ---
 title: 一箱牛奶，为什么要记成六盒？
 label: 一箱牛奶的计量单位
-project: jiawuzhi
+category: design
 description: 超市按箱卖，冰箱按盒放。把购买时的包装和每天使用的单位拆开，就能少做很多次心算。
 tag: 设计笔记
 date: 2026-12-27

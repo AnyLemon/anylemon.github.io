@@ -1,8 +1,8 @@
 {
-  "name": "anylemon-docs",
+  "name": "lemon-shelf",
   "version": "1.0.0",
   "private": true,
-  "description": "AnyLemon 的项目文档、使用教程和开发笔记",
+  "description": "Lemon Shelf · 多项目文档与分类博客",
   "type": "module",
   "engines": {
     "node": ">=22"

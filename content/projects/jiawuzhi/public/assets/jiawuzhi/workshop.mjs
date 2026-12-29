@@ -15,8 +15,7 @@ export function initStock(form) {
   update()
 }
 
-export function initWalk(walk) {
-  const data = JSON.parse(walk.querySelector('#steps').textContent)
+export function initWalk(walk, data) {
   const find = selector => walk.querySelector(selector)
   const img = find('[data-shot] img')
   const hot = find('.hot')
@@ -25,6 +24,8 @@ export function initWalk(walk) {
   const big = find('dialog img')
   const next = find('.step-next')
   const back = find('.step-back')
+  data.forEach(({title},i) => select.add(new Option((i+1)+' / '+data.length+'　'+title,i)))
+  walk.hidden = false
   let step = 0
   function display(i) {
     step = Math.max(0,Math.min(data.length - 1, i))
@@ -32,7 +33,7 @@ export function initWalk(walk) {
     const last = step === data.length-1
     const {x,y,width,height} = scene.box
     find('.walk-frame').style.setProperty('--focus',(y + height/2)/8.44 + '%')
-    img.src = scene.src
+    img.src = 'data:image/png;base64,' + scene.image
     img.alt = scene.title
     select.value = String(step)
     find('.step-number').textContent = `第 ${step+1} / ${data.length} 步`
@@ -69,4 +70,25 @@ export function initWalk(walk) {
     }
   })
   display(0)
+}
+
+// 演示数据与离线图解共用同一份文件，只读取其中的 JSON，不执行下载文件的脚本。
+async function start(walk) {
+  const file = document.querySelector('a.download')
+  try {
+    const response = await fetch(file.href)
+    if (!response.ok) throw new Error()
+    const scenes = JSON.parse((await response.text()).match(/const scenes=(.+)/)[1])
+    initWalk(walk, scenes)
+  } catch {
+    walk.hidden = true
+    file.before('在线练习暂时无法加载，请打开离线图解。')
+  }
+}
+
+if (typeof document !== 'undefined') {
+  const form = document.querySelector('.stock')
+  if (form) initStock(form)
+  const walkthrough = document.querySelector('.walk')
+  if (walkthrough) start(walkthrough)
 }

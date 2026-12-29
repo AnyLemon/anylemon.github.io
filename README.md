@@ -1,110 +1,98 @@
-# AnyLemon 的项目文档与开发笔记
+# Lemon Shelf · 柠檬书架
 
-[打开网站](https://anylemon.github.io/) · [项目文档](https://anylemon.github.io/projects/) · [使用教程](https://anylemon.github.io/tutorials/) · [博客](https://anylemon.github.io/blog/) · [RSS](https://anylemon.github.io/feed.xml)
+一个用 Markdown 维护的多项目文档站和个人博客，发布在 GitHub Pages。读者可以按项目查功能、教程和版本记录，也能按主题读文章、搜索到具体章节，或订阅某一个分类。
 
-这里维护可公开阅读的项目说明和文章。站点由 Markdown 生成，在 GitHub Pages 发布。文章、目录、中文搜索、插画和字体由本站提供。家物志的示例使用模拟数据，本站不运行家庭服务。
+[项目手册](content/projects/) · [独立文章](content/blog/) · [博客分类](content/categories.yml) · [站点设置](site.mjs) · [发布流程](.github/workflows/pages.yml)
 
-## 在 GitHub 上写一篇文章
+## 内容放在哪里
 
-1. 打开 [博客目录](https://github.com/AnyLemon/anylemon.github.io/tree/main/content/blog)，选择 **Add file → Create new file**。文件名用短英文，例如 `my-first-note.md`。
-2. 复制下方模板，把日期、标题、摘要、标签和正文换成实际内容。正文从二级标题 `##` 开始。若标题含冒号等符号，可用双引号包住。
-3. 选择 **Commit changes**，提交到 `main`。在 [Actions](https://github.com/AnyLemon/anylemon.github.io/actions/workflows/pages.yml) 查看构建和部署进度。站点会更新目录、文章列表、搜索索引、站点地图和订阅源。
+| 想做的事 | 编辑位置 | 站内入口 |
+| --- | --- | --- |
+| 介绍一个项目 | `content/projects/<项目 ID>/index.md` | `/projects/` |
+| 添加手册章节、教程或更新 | `content/projects/<项目 ID>/<章节 ID>.md` | 项目目录、教程页和归档 |
+| 写一篇独立博客 | `content/blog/<文章 ID>.md` | `/blog/` |
+| 写一篇与项目一起维护的博客 | `content/projects/<项目 ID>/blog/<文章 ID>.md` | 博客分类和相关文章中的项目入口 |
+| 开一个博客分类 | `content/categories.yml` | `/blog/category/<分类 ID>/` |
 
-```markdown
----
-title: 文章标题
-description: 读完这篇文章能学到什么
-date: 2026-12-27
-tag: 开发记录
-icon: pen-line
----
+项目、分类和文章 ID 使用小写英文字母、数字、连字符或下划线。所有博客共用 `/blog/<文章 ID>/` 地址，文件名在全站博客中须唯一。保留文件名就可以换分类，原文章链接仍然有效。
 
-## 起因
+## 本地预览
 
-从一个实际问题开始写。
-```
-
-想关联某个已收录的项目，可在头部加 `project: jiawuzhi`。项目博客会带回手册的链接。`draft: true` 只会让构建忽略该文，**公开仓库里提交的草稿仍然可见**。
-
-## 新项目如何收录
-
-每次发布时，GitHub Actions 通过 [GitHub 公开仓库接口](https://docs.github.com/en/rest/repos/repos#list-repositories-for-a-user) 获取 AnyLemon 的公开项目，将目录一并写入 [项目页](https://anylemon.github.io/projects/)。读者打开页面时还会实时查询更新。接口暂时不可用时保留本次发布的目录和“GitHub 仓库”入口。发布流程使用内置的只读凭据，网页只发匿名请求，无需另配密钥。
-
-已有手册的同名项目、文档站本身、私有仓库、停用仓库、Fork 以及 `site.mjs` 中列为 `exclude` 的仓库会跳过。新项目卡片展示仓库名、简介和语言，点击进入 GitHub。新建、重命名或转为私有后，可以在 [发布工作流](https://github.com/AnyLemon/anylemon.github.io/actions/workflows/pages.yml) 点 **Run workflow** 立即更新静态列表。若仅需本地检查目录，可在构建前执行 `node scripts/catalog.mjs`。
-
-要写自己的完整手册，在 [项目目录](https://github.com/AnyLemon/anylemon.github.io/tree/main/content/projects) 中新建 `my-app/index.md`。目录名用小写英文、数字、短横线或下划线。`repo` 填本人名下的公开仓库名，尚未公开的项目可以省略。下方例子中的仓库名请换成实际名称。
-
-```markdown
----
-title: 我的应用
-label: 项目概览
-description: 项目能解决什么问题，适合谁使用
-date: 2026-12-27
-group: 开始使用
-icon: house
-repo: my-app
-version: v1.0.0
----
-
-## 从这里开始
-
-介绍项目并写出第一步。
-```
-
-同一个文件夹下的其他 Markdown 文件自动成为章节。例如 `my-app/start.md` 可以这样写。
-
-```markdown
----
-title: 第一次使用我的应用
-description: 完成安装和首次设置
-date: 2026-12-27
-label: 快速上手
-kind: tutorial
-group: 开始使用
-tag: 新手入门
-order: 1
-icon: rocket
-keywords: [安装, 启动]
----
-
-## 开始前
-
-列出需要的环境，以及怎样判断是否成功。
-```
-
-- `kind` 可选 `guide`（普通手册，默认）、`tutorial`（同时收入使用教程）、`release`（版本更新）。博客直接放在 `content/blog/`。
-- `group` 用于侧栏分组。`order` 越小排列越靠前。`label` 是侧栏的短标题。`tag` 用于列表筛选。
-- 项目首页默认选取前四个章节为快捷入口。也可以在首页头部加入 `shortcuts: [start, features]`，列表项需是同目录已有的文件名，不含 `.md`。
-- `icon` 使用 [Lucide](https://lucide.dev/icons/) 图标名。项目插图放在 `public/img/`，在项目首页设置 `art: /img/my-app.webp`。未设置时会使用图标。
-- 站内文章链接使用发布路径，例如 `[家物志](/projects/jiawuzhi/)`。正文图片写作 `![图片说明](/img/example.webp)`。搜索快捷键为 `Ctrl+K`、`⌘K` 或 `/`。
-
-## 本地预览与检查
-
-推荐 Node.js 24。在仓库根目录执行以下命令。Windows PowerShell 也可以使用 `npm.cmd`。
+使用 Node.js 22 或更高版本。进入仓库目录后运行以下命令。
 
 ```sh
-npm ci --ignore-scripts
+npm ci
 npm run dev
 ```
 
-打开 [本地预览](http://127.0.0.1:4321/)。修改 `content/`、`public/` 或 `assets/` 后等待构建完成并刷新页面。修改 `scripts/`、`site.mjs` 请重启预览进程。按 `Ctrl+C` 停止。
+在浏览器打开终端显示的本地地址。修改 `content/`、`assets/` 或 `public/` 后会重新构建，刷新浏览器即可查看。修改 [站点设置](site.mjs) 或构建脚本后请重启预览。
 
-也可以通过命令创建模板。命令会检查路径并拒绝覆盖已有文件。模板默认标记为草稿，写完请去掉 `draft: true`。
+## 收录一个开源项目
+
+「更多公开项目」会读取站点所有者的 GitHub 公开仓库列表。它显示仓库链接、简介、语言和归档状态，跳过私有、派生、已禁用、本站及已有文档的仓库。可在 `site.mjs` 的 `exclude` 中隐藏指定仓库。读取失败时优先使用构建时的列表。
+
+需要完整手册时，给项目建一个独立目录。下面的命令会生成草稿，也可以直接在 GitHub 的 **Add file → Create new file** 中按同样的路径写 Markdown。
 
 ```sh
-npm run new -- project my-app "我的应用"
-npm run new -- tutorial my-app/start "快速上手"
-npm run new -- guide my-app/features "功能说明"
-npm run new -- release my-app/v1-1 "版本更新"
-npm run new -- blog my-note "开发随笔"
+npm run new -- project my-app "示例应用" "把表格转换为网页可用的数据"
+npm run new -- guide my-app/formats "支持的格式"
+npm run new -- tutorial my-app/start "第一次转换"
+npm run new -- release my-app/v1-0 "1.0 版本记录"
 ```
 
-运行 `npm run check` 构建并检查站内链接、锚点、搜索、RSS 和图解。`npm run preview` 仅预览上次构建的 `dist/`。浏览器测试可执行 `npm run test:ui`，需要本机 Chrome、Edge 或 Playwright Chromium。可以用 `CHROME_PATH` 指定浏览器路径。无本机浏览器时可先执行 `npx playwright install chromium`。
+- 在 `index.md` 里写用途和入口。可选的 `repo` 填同一账号下的实际仓库名，`version` 填展示版本，`shortcuts: [start, formats]` 指向本项目内已发布的章节。
+- 章节用 `kind` 区分手册 `guide`、教程 `tutorial` 和版本记录 `release`。`group` 控制目录分组，`order` 越小越靠前。教程可以用 `tag` 标注主题。
+- 把项目插图放在 `content/projects/my-app/public/img/my-app/`，正文里写 `![结果示例](/img/my-app/result.webp)`。项目的 `public/` 下只收录 `img/`、`assets/` 和 `downloads/` 三个目录。各项目的公开资源共享站内路径，请用项目 ID 分目录。
+- 完成后移除草稿中的 `draft: true`。先公开项目首页，再公开章节，也可以在同一次修改中一起完成。
 
-## 发布范围
+## 开设分类和写博客
 
-[发布工作流](.github/workflows/pages.yml) 在推送到 `main` 时构建并测试，只有成功后才将 `dist/` 交给 Pages。可从 Actions 手动重跑。托管使用 [公开仓库的 GitHub Pages](https://docs.github.com/zh/pages/getting-started-with-github-pages/what-is-github-pages) 和 [标准 GitHub 托管执行器](https://docs.github.com/en/billing/concepts/product-billing/github-actions)。仓库的 Pages 发布源为 GitHub Actions。
+在 [分类配置](content/categories.yml) 中添加一个条目。分类 ID 决定网址，显示名称可以随时修改。首页按配置顺序展示前四个有文章的分类，博客页展示所有有文章的分类。
 
-请只提交可公开的文件，尤其注意截图和下载材料。不要提交账号凭据、家庭数据库、真实票据和备份。`public/` 下的文件会原样发布。离线图解在 `public/downloads/`，在线练习的示例图片由同一份图解生成。
+```yaml
+reading:
+  title: 读书笔记
+  description: 摘记读过的书，写下值得再想一遍的问题。
+  icon: book-open
+```
 
-站点插画由内置 ImageGen 生成。字体 Nunito Sans、Caveat 和 Lucide 图标的授权文件随静态资源一并提供。
+运行 `npm run new -- blog reading/first-book "第一本书" "一段简短的介绍"`，或在 [独立文章目录](content/blog/) 新建 `first-book.md`。用下面的格式写作，日期改为实际发布日期。
+
+```markdown
+---
+title: 第一本书
+description: 一段简短的介绍
+date: 2026-01-01
+category: reading
+keywords: [读书, 笔记]
+---
+
+## 为什么读这本书
+
+从一个具体的问题写起。
+```
+
+正文从二级标题开始，页面标题由 `title` 生成。未填 `category` 时归入「随笔」。博客可以完全独立，也可以用 `project: my-app` 关联已收录的项目。放在项目目录内的博客会自动关联所属项目。
+
+| 订阅范围 | 站内地址 |
+| --- | --- |
+| 教程、更新与博客 | `/feed.xml` |
+| 所有博客 | `/blog/feed.xml` |
+| 单个分类 | `/blog/category/<分类 ID>/feed.xml` |
+
+## 检查与发布
+
+```sh
+npm run check
+npm run preview
+```
+
+`npm run check` 生成静态页面并检查链接、锚点、站点地图、搜索和订阅。`npm run preview` 只打开上一次构建结果。可另开终端执行 `npm run test:ui`，检查桌面和移动端布局、交互和无障碍。浏览器测试使用本机 Chrome、Edge 或 Playwright Chromium，可用 `CHROME_PATH` 指定可执行文件。
+
+在仓库的 **Settings → Pages → Build and deployment** 将发布源设为 **GitHub Actions**。[工作流](.github/workflows/pages.yml) 在推送到 `main` 时执行，检查通过后把 `dist/` 发布到 Pages。也可从 Actions 手动运行。
+
+构建会根据 `GITHUB_REPOSITORY` 推断站点地址。用户站点使用 `https://<账号>.github.io/`，普通项目仓库使用 `https://<账号>.github.io/<仓库名>/`。在 Markdown 中写 `/projects/my-app/` 这样的站内路径即可，生成器自动补齐前缀。可用 `PAGES_REPOSITORY` 在本地模拟目标仓库，用 `SITE_URL` 覆盖完整站点地址。参阅 [GitHub Pages 站点类型](https://docs.github.com/zh/pages/getting-started-with-github-pages/what-is-github-pages)。
+
+> **公开前检查**　公开仓库中的每次提交都可被查看，标记为草稿的源文件也一样。只提交允许公开的文字、图片、组件和下载材料。请在推送前核对改动，移除凭据、个人资料、真实数据和备份。共用的 `public/`、`assets/` 及项目的公开资源会直接进入站点。
+
+站点插画由 ImageGen 生成。Nunito Sans、Caveat 字体和 Lucide 图标的许可文件随静态资源一并提供。

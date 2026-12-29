@@ -16,9 +16,16 @@ const write = (path, value) => {
   writeFileSync(output, value)
 }
 
-function publicFiles() {
+function publicFiles(context) {
   cpSync('public', out, {recursive:true})
   cpSync('assets', join(out,'assets'), {recursive:true})
+  // 只复制每个已发布项目明确放进 public 的素材。拒绝覆盖同名文件。
+  for (const {project} of context.projects) {
+    for (const target of ['assets','img','downloads']) {
+      const dir = join(context.root,'projects',project,'public',target)
+      if (existsSync(dir)) cpSync(dir,join(out,target), {recursive:true,force:false,errorOnExist:true})
+    }
+  }
   mkdirSync(join(out, 'fonts'), { recursive:true })
   for (const face of ['caveat','nunito-sans']) {
     const dir = 'node_modules/@fontsource-variable/' + face
@@ -29,42 +36,38 @@ function publicFiles() {
   write('.nojekyll','')
 }
 
-function demoScreens() {
-  // 离线图解是公开的模拟教程。从该文件提取示例图片，不访问应用或家庭数据目录。
-  const raw = readFileSync('public/downloads/jiawuzhi-guide-v3.1.1.html','utf8')
-  const data = JSON.parse(raw.match(/const scenes=(.+)/)[1])
-  return data.map(({id,box,image,title,body,tip,status}, i) => {
-    const src = '/img/guide/' + (i + 1) + '.png'
-    write(src,Buffer.from(image,'base64'))
-    return {id,src,box,title,body,tip,status}
-  })
-}
-
-function searchIndex(context) {
+export function searchIndex(context) {
   return context.newest.concat(context.projects).map(p => {
     const project = context.docs.get(p.project)?.[0]
     return {
-      url:p.path, title:p.title, label:p.label, kind:kindNames[p.kind], project:project?.title || '',
+      url:site.base + p.path, title:p.title, label:p.label, kind:kindNames[p.kind], project:project?.title || '',
+      category:p.categoryTitle,
       priority:p.home ? [p.title,...p.keywords] : [p.title,p.label],
-      keywords:[...new Set([...p.keywords, ...(project?.keywords || []),p.label,p.tag])].join(' '),
+      keywords:[...new Set([...p.keywords, ...(project?.keywords || []),p.label,p.tag,p.categoryTitle])].join(' '),
       description:p.description, parts:p.parts,
     }
   })
 }
 
-function syndication(context, paths) {
-  const items = context.newest.filter(p => p.kind !== 'guide').slice(0,30)
-  write('feed.xml', `<?xml version="1.0" encoding="UTF-8"?>
+export function feed(path, title, description, entries) {
+  const items = entries.slice(0,30)
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
-<title>${esc(site.title + ' · ' + site.subtitle)}</title><link>${url('/')}</link>
-<description>${esc(site.description)}</description><language>zh-CN</language>
-<atom:link href="${url('/feed.xml')}" rel="self" type="application/rss+xml"/>
+<title>${esc(site.title + ' · ' + title)}</title><link>${url(path)}</link>
+<description>${esc(description)}</description><language>zh-CN</language>
+<atom:link href="${url(path + 'feed.xml')}" rel="self" type="application/rss+xml"/>
 ${items.map(p => `<item><title>${esc(p.title)}</title>
 <link>${url(p.path)}</link><guid>${url(p.path)}</guid>
-<category>${kindNames[p.kind]}</category>
+<category>${esc(p.categoryTitle || kindNames[p.kind])}</category>
 <pubDate>${new Date(p.date + 'T00:00:00+08:00').toUTCString()}</pubDate>
 <description>${esc(p.description)}</description></item>`).join('\n')}
-</channel></rss>\n`)
+</channel></rss>\n`
+}
+
+function syndication(context, paths) {
+  write('feed.xml',feed('/',site.subtitle,site.description,context.newest.filter(p=>p.kind!=='guide')))
+  write('blog/feed.xml',feed('/blog/','博客',site.description,context.posts))
+  for (const c of context.categories.values()) write(c.path+'feed.xml',feed(c.path,c.title,c.description,c.items))
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map(p => `<url><loc>${url(p.path)}</loc>${p.date ? `<lastmod>${p.date}</lastmod>` : ''}</url>`).join('\n')}
@@ -93,24 +96,26 @@ export function build() {
   }
   mkdirSync(out)
   write('.nojekyll','')
-  publicFiles()
-  const screens = context.pages.some(p => p.widget === 'milk') ? demoScreens() : []
+  publicFiles(context)
   const paths = []
   function add(page, body) {
     if (paths.some(p => p.path === page.path)) throw new Error('有重复页面 ' + page.path)
     paths.push(page)
     write(page.path + 'index.html', layout(page,body))
   }
-  for (const [path, title, body] of sections) add({path,title},body)
+  for (const [path, title, body] of sections) add({path,title,feed:path==='/blog/'?'/blog/feed.xml':undefined},body)
+  for (const c of context.categories.values()) {
+    add({path:c.path, title:c.title, description:c.description, feed:c.path+'feed.xml'},collectionPage(context,'note',c))
+  }
   for (const page of context.pages) {
     if (page.kind === 'tutorial') page.nav = '/tutorials/'
-    add(page, reader(page, context, screens))
+    add(page, reader(page, context))
   }
   const errorPage = {error:true,title:'页面未找到',path:'/404.html'}
   write('404.html',layout(errorPage,emptyPage()))
   write('search.json',JSON.stringify(searchIndex(context)))
   syndication(context,paths)
-  console.log(`生成 ${paths.length} 个页面，${context.projects.length} 个项目，${context.pages.length} 篇内容，${screens.length} 步演示。`)
+  console.log(`生成 ${paths.length} 个页面，${context.projects.length} 个项目，${context.categories.size} 个博客分类，${context.posts.length} 篇博客。`)
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) build()

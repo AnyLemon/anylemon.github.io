@@ -9,11 +9,11 @@ order: 3
 minutes: 5
 group: 开始使用
 icon: book-open
-widget: milk
+component: milk
 keywords: [新手, 截图, 离线图解, 使用图解, 互动, 模拟, 打印, 牛奶, 采购, 入库, 领用, 演练]
 ---
 
-[[练习]]
+[[组件]]
 
 ## 看懂库存变化
 

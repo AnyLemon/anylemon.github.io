@@ -1,7 +1,7 @@
 ---
 title: 给备份加一道开卷题
 label: 从备份到演练
-project: jiawuzhi
+category: dev
 description: 一份副本顺利写完之后，怎样确认家里的照片、票据和库存真的能一起找回来？
 tag: 开发记录
 date: 2026-12-27

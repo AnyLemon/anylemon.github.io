@@ -4,7 +4,6 @@ import { site } from '../site.mjs'
 export const esc = value => String(value).replace(/[&<>"']/g, s => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[s])
-export const json = value => JSON.stringify(value).replace(/</g, '\\u003c')
 export const profile = 'https://github.com/' + site.owner
 export const url = path => site.url + path
 export const slugPattern = /^[a-z0-9][a-z0-9_-]*$/

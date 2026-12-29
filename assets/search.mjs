@@ -88,7 +88,7 @@ export function initSearch(dialog) {
       const title = document.createElement('strong')
       highlight(title, row.title + (row.section ? ' › ' + row.section : ''), q)
       const text = document.createElement('p')
-      highlight(text, row.snippet, q)
+      highlight(text, [row.project, row.category, row.snippet].filter(Boolean).join(' · '), q)
       group.append(title, text)
       item.append(type, group)
       item.addEventListener('pointermove',() => { if (cursor !== i) select(i, false) })
@@ -107,7 +107,7 @@ export function initSearch(dialog) {
     if (!index) {
       caption.textContent = '正在加载索引…'
       try {
-        loading ||= fetch('/search.json').then(r => { if (!r.ok) throw new Error(); return r.json() })
+        loading ||= fetch(new URL('../search.json', import.meta.url)).then(r => { if (!r.ok) throw new Error(); return r.json() })
         index = await loading
       } catch {
         loading = null
@@ -133,7 +133,7 @@ export function initSearch(dialog) {
     }
   })
   document.addEventListener('keydown', e => {
-    if (e.isComposing || e.altKey || document.querySelector('.enlarge[open]')) return
+    if (e.isComposing || e.altKey || document.querySelector('dialog[open]:not(#search)')) return
     const shortcut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'
     const slash = e.key === '/' && !e.target.closest('input, textarea, select, [contenteditable]')
     if (shortcut || slash) {e.preventDefault(); open()}

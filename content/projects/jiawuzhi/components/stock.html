@@ -1,0 +1,7 @@
+<link rel="stylesheet" href="/assets/jiawuzhi/workshop.css">
+<script type="module" src="/assets/jiawuzhi/workshop.mjs"></script>
+<form class="stock interactive" aria-label="试算采购数量">
+    <h3><svg width="20" height="20" aria-hidden="true" class="lucide lucide-shopping-basket" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m15 11-1 9" /> <path d="m19 11-4-7" /> <path d="M2 11h20" /> <path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4" /> <path d="M4.5 15.5h15" /> <path d="m5 11 4-7" /> <path d="m9 11 1 9" /> </svg>算一算要补多少盒</h3>
+    <div><label>可用库存<input type="number" inputmode="numeric" value="2" min="0" max="1000000" step="1" required></label><label>库存下限<input type="number" inputmode="numeric" value="3" min="0" max="1000000" step="1" required></label><label>常备数量<input type="number" inputmode="numeric" value="8" min="1" max="1000000" step="1" required></label></div>
+    <p><output aria-live="polite"></output><button type="reset">重置</button></p>
+  </form>

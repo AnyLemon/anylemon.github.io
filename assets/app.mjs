@@ -78,25 +78,33 @@ for (const b of $$('.copy-code')) {
   })
 }
 const filters = $$('[data-filter]')
-function filter(tag) {
-  for (const b of filters) b.setAttribute('aria-pressed',String(b.dataset.filter === tag))
-  for (const row of $$('[data-tag]')) row.hidden = !!tag && row.dataset.tag !== tag
-}
-if (filters.length) {
-  const getTag = () => {
-    const tag = new URL(location.href).searchParams.get('tag')
-    filter(filters.some(b => b.dataset.filter === tag) ? tag : '')
+const projectSelect = $('#project-filter')
+if (filters.length || projectSelect) {
+  const rows = $$('[data-tag]')
+  const empty = $('#no-matches')
+  function applyFilters() {
+    const query = new URL(location.href).searchParams
+    const tag = filters.find(b => b.dataset.filter === query.get('tag'))?.dataset.filter || ''
+    const project = Array.from(projectSelect?.options || []).find(o=>o.value===query.get('project'))?.value || ''
+    if (projectSelect) projectSelect.value = project
+    for (const b of filters) b.setAttribute('aria-pressed',String(b.dataset.filter === tag))
+    for (const row of rows) row.hidden = (!!tag && row.dataset.tag !== tag) || (!!project && row.dataset.project !== project)
+    empty.hidden = rows.some(row => !row.hidden)
   }
-  getTag()
-  window.addEventListener('popstate',getTag)
-  filters.forEach(btn => btn.addEventListener('click',() => {
-    const tag = btn.dataset.filter
+  function change(values) {
     const url = new URL(window.location.href)
-    if (tag) url.searchParams.set('tag',tag)
-    else url.searchParams.delete('tag')
+    for (const [key,value] of Object.entries(values)) {
+      if (value) url.searchParams.set(key,value)
+      else url.searchParams.delete(key)
+    }
     if (url.href !== location.href) history.pushState(null,'',url)
-    filter(tag)
-  }))
+    applyFilters()
+  }
+  applyFilters()
+  window.addEventListener('popstate',applyFilters)
+  filters.forEach(btn => btn.addEventListener('click',()=>change({tag:btn.dataset.filter})))
+  projectSelect?.addEventListener('change',()=>change({project:projectSelect.value}))
+  empty.querySelector('button').addEventListener('click',()=>change({tag:'',project:''}))
 }
 if ($('.reader')) {
   const main = $('.reader')
@@ -127,8 +135,4 @@ if ($('.reader')) {
 const repos = $('.repo-section')
 if (repos) import('./projects.mjs').then(m => m.mountProjects(repos)).catch(() => {
   // 接口暂时不可用时保留静态文档和指向 GitHub 仓库列表的入口。
-})
-if ($('.walk') || $('.stock')) import('./workshop.mjs').then(m => {
-  if ($('.walk')) m.initWalk($('.walk'))
-  if ($('.stock')) m.initStock($('.stock'))
 })

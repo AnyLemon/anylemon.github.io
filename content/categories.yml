@@ -1,0 +1,17 @@
+# 分类 ID 决定网址。显示名称、简介、图标可独立修改。
+opensource:
+  title: 开源实践
+  description: 从写好一份 README，到维护文档、发布版本和回应反馈。
+  icon: git-branch
+dev:
+  title: 开发笔记
+  description: 记录编程时遇到的问题、排查思路和可复用的代码。
+  icon: code-xml
+tools:
+  title: 工具与效率
+  description: 把常用工具里的小技巧整理成可以照着做的步骤。
+  icon: wrench
+design:
+  title: 设计随笔
+  description: 从日常使用的细节出发，聊聊产品和界面为什么这样设计。
+  icon: pen-tool

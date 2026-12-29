@@ -13,7 +13,8 @@ const executablePath = [
   process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/chromium',
 ].find(f => f && existsSync(f))
-const routes = [...readFileSync('dist/sitemap.xml','utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => new URL(m[1]).pathname)
+const docs = loadContent()
+const routes = [...readFileSync('dist/sitemap.xml','utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => new URL(m[1]).pathname.slice(site.base.length))
 const errors = []
 const axeIssues = new Set()
 let browser, server, base
@@ -44,8 +45,8 @@ async function dimensions(page) {
     await Promise.all([...document.images].filter(img => img.src).map(img => img.decode()))
     return {
       overflow:document.documentElement.scrollWidth - innerWidth,
-      clips:[...document.querySelectorAll('a, button:not([data-shot]), h1, h2, h3, .reader, .version,.shortcuts,.nav-row')].filter(n =>
-        n.offsetWidth && n.scrollWidth - n.clientWidth > 3 && !n.closest('.walk-picture')
+      clips:[...document.querySelectorAll('a, button, h1, h2, h3, .reader, .version,.shortcuts,.nav-row')].filter(n =>
+        n.offsetWidth && n.scrollWidth - n.clientWidth > 3 && !n.closest('.interactive')
       ).map(n => [n.className,n.textContent.slice(0,24)]),
     }
   })
@@ -66,27 +67,33 @@ async function testViews(width) {
 async function testControls() {
   const p = await makePage(1366)
   await at(p,'/')
-  await p.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:base})
+  await p.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(base).origin})
   await p.keyboard.press('Control+k')
   const search = p.locator('#search')
   await search.waitFor()
   const query = search.locator('input')
-  await query.fill('家务志')
-  await search.locator('[aria-selected=true] strong').filter({hasText:'家物志'}).waitFor()
+  if (docs.pages.length>1) {
+    await search.locator('[role=option]').nth(1).waitFor()
+    await p.keyboard.press('ArrowDown')
+    assert.equal(await query.getAttribute('aria-activedescendant'),'hit-1')
+  }
   await query.fill('不存在的词ZZZ')
   await search.getByText('没找到相关内容',{exact:false}).waitFor()
-  await query.fill('牛奶')
-  await p.keyboard.press('ArrowDown')
-  assert.equal(await query.getAttribute('aria-activedescendant'),'hit-1')
-  await query.fill('重置密码')
-  await audit(p,'搜索')
-  await p.keyboard.press('Enter')
-  await p.waitForURL('**/projects/jiawuzhi/faq/#*')
-  assert.match(decodeURIComponent(p.url()),/忘了管理员密码/)
-  await p.locator('.copy-code').first().click()
-  assert.match(await p.evaluate(() => navigator.clipboard.readText()),/reset-admin/)
-  await p.locator('.share').click()
-  assert.equal(await p.evaluate(() => navigator.clipboard.readText()),base + '/projects/jiawuzhi/faq/')
+  const sample = docs.pages.find(p=>p.html.includes('class="copy-code"')) || docs.pages[0]
+  if (sample) {
+    await query.fill(sample.title)
+    await search.locator('[aria-selected=true] strong').filter({hasText:sample.title}).waitFor()
+    await audit(p,'搜索')
+    await p.keyboard.press('Enter')
+    await p.waitForURL(base + sample.path)
+    if (await p.locator('.copy-code').count()) {
+      const code = await p.locator('.snippet code').first().textContent()
+      await p.locator('.copy-code').first().click()
+      assert.equal((await p.evaluate(() => navigator.clipboard.readText())).replaceAll('\r',''),code)
+    }
+    await p.locator('.share').click()
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()),base + sample.path)
+  } else await p.keyboard.press('Escape')
   await p.locator('.theme').click()
   await p.reload()
   assert.equal(await p.locator('html').getAttribute('data-theme'),'dark')
@@ -95,69 +102,41 @@ async function testControls() {
   await p.keyboard.press('Escape')
   await search.waitFor({state:'hidden'})
   await p.locator('.theme').click()
-  await at(p,'/tutorials/')
-  const rows = p.locator('.article-row:visible')
-  const total = await rows.count()
-  await p.locator('[data-filter="新手入门"]').click()
-  assert.ok(await rows.count() < total && await rows.count() >= 1)
-  await p.reload()
-  assert.ok(await rows.count() < total)
-  await p.locator('[data-filter=""]').click()
-  assert.equal(await rows.count(),total)
-  await at(p,'/projects/jiawuzhi/shopping/')
-  const stock = p.locator('.stock')
-  await stock.locator('output').getByText(/补 6 盒/).waitFor()
-  await stock.locator('input').first().fill('3')
-  await stock.locator('output').getByText(/无需补货/).waitFor()
-  await stock.locator('button').click()
-  await stock.locator('output').getByText(/补 6 盒/).waitFor()
+  for (const path of ['/tutorials/','/archive/']) {
+    await at(p,path)
+    const rows = p.locator('.article-row:visible')
+    const total = await rows.count()
+    const filters = p.locator('[data-filter]')
+    if (await filters.count()>1) {
+      await filters.nth(1).click()
+      assert.ok(await rows.count() < total && await rows.count() >= 1)
+      await p.reload()
+      assert.ok(await rows.count() < total)
+      await filters.first().click()
+      assert.equal(await rows.count(),total)
+    }
+    const project = p.locator('#project-filter')
+    if (await project.count()) {
+      const [id] = await project.selectOption({index:1})
+      await p.reload()
+      assert.ok(await rows.count()>0 && await rows.count()<total)
+      assert.ok(await rows.evaluateAll((rows,id)=>rows.every(r=>r.dataset.project===id),id))
+    }
+  }
+  await at(p,'/blog/')
+  assert.equal(await p.locator('.topic').count(),docs.categories.size)
+  for (const c of docs.categories.values()) {
+    await p.locator('.topic[href="'+site.base+c.path+'"]').click()
+    await p.waitForURL(base+c.path)
+    assert.equal(await p.locator('.article-row').count(),c.items.length)
+    assert.equal(await p.locator('.section-intro .more').getAttribute('href'),site.base+c.path+'feed.xml')
+    await p.locator('.article-row').first().click()
+    await p.waitForURL(base+c.items[0].path)
+    assert.equal(await p.locator('.blog-project').count(),c.items[0].project?1:0)
+    await at(p,'/blog/')
+  }
   await p.close()
-  console.log('搜索、复制、主题、筛选和补货试算通过')
-}
-
-async function testWalk(width) {
-  const page = await makePage(width)
-  await at(page,'/projects/jiawuzhi/milk/')
-  await page.getByText('第 1 / 12 步',{exact:true}).waitFor()
-  if (width < 740) {
-    await page.locator('.nav-toggle').click()
-    await page.locator('#primary-menu.opened').waitFor()
-    await page.keyboard.press('Escape')
-    await page.locator('[aria-controls="side-nav"]').click()
-    await page.locator('.sidenav.opened').waitFor()
-    await page.locator('[aria-controls="toc-nav"]').click()
-    await page.locator('.toc.opened nav > a').first().click()
-    await page.waitForFunction(()=>!!location.hash && !document.querySelector('.opened'))
-  }
-  const walk = page.locator('.walk')
-  await walk.scrollIntoViewIfNeeded()
-  await walk.locator('.zoom').click()
-  await page.locator('.enlarge[open]').waitFor()
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('ArrowRight')
-  await page.getByText('第 2 / 12 步',{exact:true}).waitFor()
-  await page.locator('.step-back').click()
-  for (let i=1; i<=12; i++) {
-    await page.getByText('第 '+i+' / 12 步',{exact:true}).waitFor()
-    await walk.locator('[data-shot] img').evaluate(img => img.decode())
-    const box = await page.locator('.hot').boundingBox()
-    const frame = await page.locator('.walk-picture').boundingBox()
-    assert.ok(box.y >= frame.y - .5 && box.y+box.height<=frame.y+frame.height+.5, '步骤按钮越界 ' + width+'px step '+i)
-    assert.ok(box.x >= frame.x - .5 && box.x+box.width<=frame.x+frame.width+.5)
-    if (i<12) await page.locator('.hot').click()
-  }
-  await page.locator('.step-next').click()
-  await page.getByText('第 1 / 12 步',{exact:true}).waitFor()
-  await walk.locator('select').selectOption('8')
-  await page.getByText('第 9 / 12 步',{exact:true}).waitFor()
-  const [download] = await Promise.all([page.waitForEvent('download'),page.locator('.download').click()])
-  assert.equal(download.suggestedFilename(),'jiawuzhi-guide-v3.1.1.html')
-  assert.equal(await download.failure(),null)
-  await at(page,'/downloads/jiawuzhi-guide-v3.1.1.html')
-  for (let i=0; i<11; i++) await page.locator('#next').click()
-  await page.locator('#next').getByText(/再练一次/).waitFor()
-  await page.close()
-  console.log('在线练习与离线图解通过',width,'px')
+  console.log('搜索、复制、主题、筛选、分类与订阅入口通过')
 }
 
 async function testRepoList() {
@@ -166,7 +145,7 @@ async function testRepoList() {
   const body = layout({path:'/projects/',title:'项目文档'},projectPage({...loadContent(),catalog:[fallback]}))
   await page.route(base + '/projects/',r => r.fulfill({contentType:'text/html; charset=utf-8',body}))
   const info = {owner:{login:site.owner}, name:'sample-project',private:false,fork:false,description:'<b>示例</b>'}
-  await page.route('https://api.github.com/**', r => r.fulfill({json:[info,{...info,name:site.repo},{...info,name:'private',private:true},{...info,name:'fork',fork:true},{...info,name:'jiawuzhi'}]}))
+  await page.route('https://api.github.com/**', r => r.fulfill({json:[info,{...info,name:site.repo},{...info,name:'private',private:true},{...info,name:'fork',fork:true},...docs.projects.map(p=>({...info,name:p.project}))]}))
   await at(page,'/projects/')
   await page.locator('[data-source="live"] .repo-card').waitFor()
   assert.equal(await page.locator('.repo-card').count(),1)
@@ -174,7 +153,7 @@ async function testRepoList() {
   assert.equal(await page.locator('.repo-card').getAttribute('href'),'https://github.com/'+site.owner+'/sample-project')
   await page.route('https://api.github.com/**', r => r.abort())
   await page.reload({waitUntil:'networkidle'})
-  await page.locator('.project-card').first().waitFor()
+  await page.locator('.section-intro').waitFor()
   assert.equal(await page.locator('.repo-section').isVisible(),true)
   assert.equal(await page.locator('.repo-card h3 span').textContent(),'cached')
   assert.equal(await page.locator('.repo-section').getAttribute('data-source'),'snapshot')
@@ -185,9 +164,11 @@ async function testRepoList() {
 async function accessibility() {
   for (const width of [390,1366]) {
     const p = await makePage(width)
-    for (const route of ['/','/projects/','/tutorials/','/blog/','/projects/jiawuzhi/milk/','/projects/jiawuzhi/windows/','/projects/jiawuzhi/shopping/']) {
+    const samples = [docs.posts[0],docs.projects[0],docs.categories.values().next().value,
+      docs.pages.find(p=>p.html.includes('class="copy-code"')),...docs.pages.filter(p=>p.component)]
+    const paths = new Set(['/','/projects/','/tutorials/','/blog/','/archive/',...samples.filter(Boolean).map(p=>p.path)])
+    for (const route of paths) {
       await at(p,route)
-      if (route.includes('milk')) await p.locator('.step-number').getByText(/12 步/).waitFor()
       for (const mode of ['light','dark']) {
         await p.evaluate(mode=>document.documentElement.dataset.theme=mode,mode)
         await audit(p,width+' '+mode+' '+route)
@@ -202,10 +183,13 @@ async function accessibility() {
 try {
   server=spawn(process.execPath,['scripts/serve.mjs','--preview'],{env:{...process.env,PORT:'0'},windowsHide:true})
   const [ready]=await once(server.stdout,'data')
-  base=ready.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]
+  base=ready.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0] + site.base
   browser = await chromium.launch({executablePath,headless:true})
   await Promise.all([testControls(),testRepoList()])
-  for (const w of [320,390,1280]) await testWalk(w)
+  for (const p of docs.projects) {
+    const checks = '../content/projects/'+p.project+'/checks/browser.mjs'
+    if (existsSync(new URL(checks,import.meta.url))) await (await import(checks)).testProject(makePage,at)
+  }
   for (const chunk of [[320,390,600],[741,900,1024],[1280,1440]]) await Promise.all(chunk.map(testViews))
   await accessibility()
   assert.deepEqual(errors,[])

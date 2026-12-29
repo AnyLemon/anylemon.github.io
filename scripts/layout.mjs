@@ -15,8 +15,8 @@ function header(page) {
         ${menu.map(([path,title]) => `<a href="${path}" ${active === path ? 'aria-current="page"' : ''}>${title}</a>`).join('')}
       </nav>
       <div class="tools">
-        <button type="button" class="search-open" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k /" data-search>
-          ${icon('search',18)}<span>搜索文档</span><kbd data-key>Ctrl K</kbd>
+        <button type="button" class="search-open" aria-label="搜索全站" aria-keyshortcuts="Control+k Meta+k /" data-search>
+          ${icon('search',18)}<span>搜索全站</span><kbd data-key>Ctrl K</kbd>
         </button>
         <a class="icon-btn github" href="${profile}" target="_blank" rel="noopener noreferrer" title="${site.owner} 的 GitHub" aria-label="在新窗口访问 GitHub">${github}</a>
         <button class="icon-btn theme" type="button" aria-label="切换深浅主题">${icon('moon',21)}${icon('sun',22)}</button>
@@ -37,10 +37,17 @@ function searchDialog() {
   </dialog>`
 }
 
+export function withBase(html, base = site.base) {
+  if (!base) return html
+  // 仅改写元素属性，保留正文里的示例路径、同页锚点和站外地址。
+  return html.replace(/<[a-z][^>]*>/gi, tag =>
+    tag.replace(/(\s(?:href|src)=["'])\/(?!\/)/gi, (_, key) => key + base + '/'))
+}
+
 export function layout(page, content) {
   const title = page.path === '/' ? site.title + ' · ' + site.subtitle : page.title + ' · ' + site.title
   const description = page.description || site.description
-  return `<!doctype html>
+  return withBase(`<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -52,7 +59,7 @@ export function layout(page, content) {
 <meta name="author" content="${site.owner}">
 ${page.error ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url(page.path))}">`}
 <link rel="icon" type="image/svg+xml" href="/img/lemon.svg">
-<link rel="alternate" type="application/rss+xml" title="${esc(site.title)} 更新" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="${esc(site.title)} 更新" href="${page.feed || '/feed.xml'}">
 <meta property="og:type" content="${page.kind ? 'article' : 'website'}">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="${esc(site.title)}">
@@ -66,7 +73,8 @@ ${page.error ? '<meta name="robots" content="noindex">' : `<link rel="canonical"
 <link rel="stylesheet" href="/assets/pages.css">
 <link rel="stylesheet" href="/assets/reader.css">
 <link rel="stylesheet" href="/assets/responsive.css">
-<noscript><style>.walk,.stock,.filter,.mobile-reader,.tools,.copy-code,.share,.toc-tools{display:none!important}#primary-menu{display:flex;position:static;flex-direction:row;gap:10px;padding:0}.nav-row{flex-wrap:wrap;justify-content:center;gap:0 1em}.site-header{position:static;height:auto;padding:12px 0}#primary-menu a{height:38px;padding:0}</style></noscript>
+<link rel="stylesheet" href="/assets/shelf.css">
+<noscript><style>.interactive,.filter,.mobile-reader,.tools,.copy-code,.share,.toc-tools{display:none!important}#primary-menu{display:flex;position:static;flex-direction:row;gap:10px;padding:0}.nav-row{flex-wrap:wrap;justify-content:center;gap:0 1em}.site-header{position:static;height:auto;padding:12px 0}#primary-menu a{height:38px;padding:0}</style></noscript>
 <script type="module" src="/assets/app.mjs"></script>
 </head>
 <body id="top">
@@ -82,7 +90,7 @@ ${header(page)}
 </div></footer>
 ${searchDialog()}
 <div class="toast" role="status"></div>
-</body></html>`
+</body></html>`)
 }
 
 export function crumbs(pairs) {
@@ -96,5 +104,5 @@ export function emptyPage() {
     <span class="hand">404</span><h1>没找到这个页面</h1>
     <p>链接可能已经变了，试试搜索项目名或功能名称。</p>
     <div class="actions"><a href="/" class="btn primary">${icon('arrow-left',18)}返回首页</a>
-    <button type="button" data-search class="btn">${icon('search',18)}搜索文档</button></div></section>`
+    <button type="button" data-search class="btn">${icon('search',18)}搜索全站</button></div></section>`
 }

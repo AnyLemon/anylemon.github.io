@@ -1,0 +1,26 @@
+<link rel="stylesheet" href="/assets/jiawuzhi/workshop.css">
+<script type="module" src="/assets/jiawuzhi/workshop.mjs"></script>
+<section class="walk interactive" hidden aria-label="模拟操作">
+    <div class="walk-picture"><div class="walk-frame">
+      <button type="button" data-shot aria-label="放大示例截图"><img width="390" height="844" alt=""></button>
+      <button type="button" class="hot" aria-label="点此继续"></button>
+    </div></div>
+    <div class="walk-content">
+      <div class="walk-select">
+        <select aria-label="跳转到步骤"></select>
+        <span class="step-number"></span><svg width="15" height="15" aria-hidden="true" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg>
+      </div>
+      <progress aria-label="练习进度" max="12" value="1"></progress>
+      <div class="walk-text" aria-live="polite"><h3></h3><p></p><p class="walk-tip"></p><strong></strong></div>
+      <div class="walk-buttons">
+        <button class="step-back icon-btn" type="button" aria-label="上一步" disabled><svg width="20" height="20" aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></button>
+        <button type="button" class="step-next btn primary"><span>下一步</span><svg width="17" height="17" aria-hidden="true" class="lucide lucide-arrow-right" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /> </svg></button>
+        <button type="button" class="zoom icon-btn" aria-label="放大示例截图" title="放大示例截图"><svg width="19" height="19" aria-hidden="true" class="lucide lucide-zoom-in" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="11" cy="11" r="8" /> <line x1="21" x2="16.65" y1="21" y2="16.65" /> <line x1="11" x2="11" y1="8" y2="14" /> <line x1="8" x2="14" y1="11" y2="11" /> </svg></button>
+      </div>
+    </div>
+    <dialog class="enlarge" aria-label="示例截图">
+      <button type="button" data-close aria-label="关闭大图"><svg width="23" height="23" aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></button>
+      <img width="390" height="844" alt="示例">
+    </dialog>
+  </section>
+  <a class="download" href="/downloads/jiawuzhi-guide-v3.1.1.html" download><svg width="17" height="17" aria-hidden="true" class="lucide lucide-download" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /> </svg>下载离线图解（HTML，含打印版）</a>

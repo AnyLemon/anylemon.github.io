@@ -1,7 +1,7 @@
 ---
 title: 「我来买」之后，库存为什么没变？
 label: 采购的两个按钮
-project: jiawuzhi
+category: design
 description: 一张全家共用的采购清单，需要同时回答谁负责买，以及东西到底有没有到家。
 tag: 设计笔记
 date: 2026-12-27
