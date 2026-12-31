@@ -6,6 +6,7 @@ import { loadContent } from '../scripts/content.mjs'
 import { homepage, collectionPage, projectPage } from '../scripts/collections.mjs'
 import { reader } from '../scripts/reader.mjs'
 import { mergeAssets, searchIndex } from '../scripts/build.mjs'
+import { rank } from '../assets/search.mjs'
 
 function fixture(t) {
   const local = resolve('.local')
@@ -56,6 +57,10 @@ test('空站、独立博客和两个项目可以按需组合，分类不依赖�
   page('projects/beta/blog/draft.md','草稿','draft: true')
   const docs = loadContent(root)
   assert.equal(docs.projects.length,2)
+  const search = searchIndex(docs)
+  for (const query of ['beta 入门','beta入门','入门 beta']) {
+    assert.ok(rank(search,query)[0].url.endsWith('/projects/beta/start/'))
+  }
   assert.equal(docs.categories.get('news').items.length,2)
   assert.equal(searchIndex(docs).length,6)
   const tutorials = collectionPage(docs,'tutorial')

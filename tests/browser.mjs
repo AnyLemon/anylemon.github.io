@@ -67,6 +67,15 @@ async function testViews(width) {
 async function testControls() {
   const p = await makePage(1366)
   await at(p,'/')
+  if (docs.projects.length>1) {
+    const cards = p.locator('.books .book')
+    assert.equal(await cards.count(), Math.min(docs.projects.length,3))
+    for (const [i,project] of docs.projects.slice(0,3).entries()) {
+      const card = cards.nth(i)
+      assert.equal(await card.locator('.book-main').getAttribute('href'),site.base+project.path)
+      if (project.shortcuts.length) assert.equal(await card.locator('nav a').first().getAttribute('href'),site.base+project.path+project.shortcuts[0]+'/')
+    }
+  }
   await p.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(base).origin})
   await p.keyboard.press('Control+k')
   const search = p.locator('#search')
@@ -102,6 +111,16 @@ async function testControls() {
   await p.keyboard.press('Escape')
   await search.waitFor({state:'hidden'})
   await p.locator('.theme').click()
+  const withImage = docs.pages.find(page=>page.html.includes('><img src="/img/'))
+  if (withImage) {
+    await at(p,withImage.path)
+    const photo = p.locator('.prose a[aria-haspopup="dialog"]').first()
+    await photo.click()
+    await p.locator('dialog.photo-view[open] img').evaluate(img=>img.decode())
+    assert.equal(await p.locator('dialog.photo-view a').getAttribute('href'),await photo.evaluate(a=>a.href))
+    await p.keyboard.press('Escape')
+    await p.locator('dialog.photo-view').waitFor({state:'hidden'})
+  }
   for (const path of ['/tutorials/','/archive/']) {
     await at(p,path)
     const rows = p.locator('.article-row:visible')
@@ -164,7 +183,7 @@ async function testRepoList() {
 async function accessibility() {
   for (const width of [390,1366]) {
     const p = await makePage(width)
-    const samples = [docs.posts[0],docs.projects[0],docs.categories.values().next().value,
+    const samples = [docs.posts[0],...docs.projects,docs.categories.values().next().value,
       docs.pages.find(p=>p.html.includes('class="copy-code"')),...docs.pages.filter(p=>p.component)]
     const paths = new Set(['/','/projects/','/tutorials/','/blog/','/archive/',...samples.filter(Boolean).map(p=>p.path)])
     for (const route of paths) {

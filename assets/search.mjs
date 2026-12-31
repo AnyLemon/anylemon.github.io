@@ -6,10 +6,16 @@ const sliceAround = (str, term) => {
 }
 
 export function rank(pages, query) {
-  const terms = [...new Set(normalize(query).split(/\s+/).filter(Boolean))].slice(0,8)
-  if (!terms.length) return pages.slice(0,5).map(p => ({...p, snippet:p.description}))
+  const words = [...new Set(normalize(query).split(/\s+/).filter(Boolean))].slice(0,8)
+  if (!words.length) return pages.slice(0,5).map(p => ({...p, snippet:p.description}))
+  const full = compact(query)
   const hits = []
   for (const page of pages) {
+    // 同时输入项目名和功能名时，让功能名决定章节排序。中文连写也能命中。
+    const project = compact(page.project)
+    const joined = project && words.length === 1 && full.startsWith(project) && full.length > project.length
+    const scoped = joined || (words.length > 1 && words.includes(project))
+    const terms = joined ? [full.slice(project.length)] : scoped ? words.filter(w=>w!==project) : words
     const title = compact(page.title)
     const keys = compact(page.keywords)
     const global = compact([title, keys, page.project, page.kind, page.description].join(' '))
@@ -18,8 +24,8 @@ export function rank(pages, query) {
     }))
     const all = global + sections.map(p => p.matchTitle + p.matchBody).join('')
     if (!terms.every(term => all.includes(term))) continue
-    const direct = page.priority.some(v => compact(v) === compact(query))
-    let score = direct ? 200 : 0
+    const direct = page.priority.some(v => compact(v) === full)
+    let score = (direct ? 200 : 0) + (scoped ? 70 : 0)
     for (const term of terms) {
       score += title === term ? 120 : title.includes(term) ? 55 : keys.includes(term) ? 21 : global.includes(term) ? 12 : 0
     }
@@ -29,7 +35,7 @@ export function rank(pages, query) {
       const points = terms.reduce((s,t) => s + (part.matchTitle.includes(t) ? 24 : part.matchBody.includes(t) ? 8 : 0),0)
       if (points > bestScore) { best = part; bestScore = points }
     }
-    if (direct || title.includes(compact(query)) || terms.every(t => title.includes(t))) best = null
+    if (direct || title.includes(full) || terms.every(t => title.includes(t))) best = null
     const preview = best?.body || page.description
     const key = terms.find(t => normalize(preview).includes(t)) || terms[0]
     hits.push({...page, score:score + bestScore, section:best?.title,

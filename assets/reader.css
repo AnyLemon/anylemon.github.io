@@ -37,6 +37,19 @@
 .anchor{opacity:0;margin-left:.4em;color:var(--muted);font-weight:600;font-size:.87em}
 .prose :is(h2,h3,h4):hover .anchor,.anchor:focus-visible{opacity:1}
 .prose img{border-radius:14px}
+.prose p:has(>a>img){display:flex;justify-content:center;gap:12px;margin:22px 0;align-items:start}
+.prose p>a:has(>img){min-width:0;border-radius:14px;display:block;border:1px solid var(--line);box-shadow:var(--shade)}
+.prose p>a[aria-haspopup=dialog]{cursor:zoom-in}
+.prose p:has(a+a>img)>a:has(>img){max-width:265px}
+.photo-view{border-radius:15px;max-width:95vw;max-height:94dvh}
+.photo-view div,.photo-view a,.photo-view button,.related-notes strong,.related-notes a{display:flex;align-items:center;gap:8px}
+.photo-view div{padding:3px 8px 3px 18px;justify-content:space-between;color:var(--body);font-size:14px}
+.photo-view button{width:44px;height:44px;justify-content:center}
+.photo-view img{width:auto;max-height:calc(94dvh - 56px);object-fit:contain;margin:auto}
+.related-notes{margin-top:32px;padding:18px 21px;border-radius:15px;background:var(--wash);font-size:15px}
+.related-notes strong{margin-bottom:9px}
+.related-notes a{justify-content:space-between;color:var(--accent);padding-block:7px}
+.related-notes a:hover{text-decoration:underline;text-underline-offset:4px}
 .prose>p,.prose>ul,.prose>ol{margin-block:16px}
 .prose ul,.prose ol{padding-left:1.5em}
 .prose li{margin-block:9px;padding-left:.2em}

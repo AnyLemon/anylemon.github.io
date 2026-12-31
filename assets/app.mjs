@@ -46,6 +46,23 @@ for (const dialog of $$('dialog')) {
     if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close()
   })
 }
+const photo = $('.photo-view')
+if (photo) {
+  for (const img of $$('.prose p > a > img')) {
+    const link = img.parentElement
+    if (link.href !== img.src || new URL(img.src).origin !== location.origin) continue
+    link.setAttribute('aria-haspopup','dialog')
+    link.title = '放大查看'
+    link.addEventListener('click',e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      photo.querySelector('img').src = img.src
+      photo.querySelector('img').alt = img.alt
+      photo.querySelector('a').href = link.href
+      photo.showModal()
+    })
+  }
+}
 initSearch($('#search'))
 
 let noticeTimer

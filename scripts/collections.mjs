@@ -38,6 +38,23 @@ function categoriesGrid(context, current, limit) {
 
 function featured(context) {
   if (!context.projects.length) return `<a href="/projects/" class="empty-list">浏览公开项目 ${icon('arrow-right',17)}</a>`
+  if (context.projects.length>1) {
+    return `<div class="books">${context.projects.slice(0,3).map(p => {
+      const chapters = context.docs.get(p.project)
+      const first = chapters.find(d=>d.slug===p.shortcuts[0]) || chapters.find(d=>!d.home)
+      return `<article class="book">
+        <a class="book-main" href="${p.path}">
+          <div class="book-art">${artwork(p)}</div>
+          <div class="book-title"><h3>${esc(p.title)}</h3>${p.version?`<span class="version">${esc(p.version)}</span>`:''}</div>
+          <p>${esc(p.description)}</p>
+        </a>
+        <nav aria-label="${esc(p.title)}文档">
+          ${first?`<a href="${first.path}">${icon(first.icon,16)}${esc(first.label)}</a>`:''}
+          <a href="${p.path}">查看文档 ${icon('arrow-right',16)}</a>
+        </nav>
+      </article>`
+    }).join('')}</div>`
+  }
   return `<div class="featured">${context.projects.slice(0,3).map(p =>
     `<a class="project-main" href="${p.path}">
       <div class="project-art">${artwork(p)}</div>
@@ -51,7 +68,7 @@ function featured(context) {
 
 export function entries(list,context) {
   return `<div class="entries">${list.map(p => `<a class="entry" href="${p.path}" data-kind="${p.kind}">
-    <span class="badge ${p.kind}">${icon(iconTypes[p.kind],15)}${esc(p.categoryTitle || context.docs.get(p.project)[0].title + ' · ' + kindNames[p.kind])}</span>
+    <span class="badge ${p.kind}">${icon(iconTypes[p.kind],15)}${esc([context.docs.get(p.project)?.[0].title,p.categoryTitle || kindNames[p.kind]].filter(Boolean).join(' · '))}</span>
     <span class="entry-title">${esc(p.title)}</span>
     ${time(p.date)}${icon('arrow-up-right',18)}
   </a>`).join('')}</div>`
@@ -79,7 +96,7 @@ export function homepage(context) {
       </div>
       <div class="desk"><img alt="" src="/img/desk.webp" width="1216" height="684" fetchpriority="high"></div>
     </section>
-    <div class="shelves">
+    <div class="shelves${context.projects.length>1?' multi':''}">
       <section id="projects">
         ${heading('folder','项目文档','/projects/','全部项目')}
         ${featured(context)}

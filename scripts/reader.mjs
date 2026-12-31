@@ -48,6 +48,7 @@ export function reader(page, context) {
     : [['/projects/','项目文档'], ...(page.home ? [] : [[project.path,project.title]]), [null, page.home ? page.title : page.label]]
   const content = page.html
   const toc = tocContent(page)
+  const related = page.home ? context.posts.filter(p=>p.project===page.project).slice(0,3) : []
   return `<div class="reading-progress" aria-hidden="true"></div>
     <div class="mobile-reader">
       <button type="button" aria-controls="side-nav" aria-expanded="false">${icon('panel-left',18)}文章目录</button>
@@ -65,6 +66,15 @@ export function reader(page, context) {
         </div>
         <p class="lead">${esc(page.description)}</p>
         <div class="prose">${content}</div>
+        ${related.length ? `<nav class="related-notes" aria-label="项目相关文章">
+          <strong>${icon('notebook-pen',18)}相关文章</strong>
+          ${related.map(p=>`<a href="${p.path}">${esc(p.title)} ${icon('arrow-right',16)}</a>`).join('')}
+        </nav>` : ''}
+        ${content.includes('<img') ? `<dialog class="photo-view" aria-label="查看原图">
+          <div><a target="_blank" rel="noopener noreferrer">打开原图 ${icon('arrow-up-right',16)}</a>
+          <button data-close type="button" aria-label="关闭原图">${icon('x',22)}</button></div>
+          <img alt="">
+        </dialog>` : ''}
         ${blog && project ? `<a class="blog-project" href="${project.path}">${icon('book-open',19)}查看${esc(project.title)}文档 ${icon('arrow-right',17)}</a>` : ''}
         ${entries.length>1 ? pager(entries,page) : ''}
       </article>
