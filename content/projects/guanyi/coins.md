@@ -3,7 +3,7 @@ title: 从三枚钱到六条爻，怎样读懂变化
 label: 三钱起卦
 description: 对照钱面和数字，从下往上排出一卦。切换三组示例，找出变动的那几条线。
 icon: coins
-date: 2026-12-31
+date: 2027-01-01
 order: 20
 group: 起卦与研读
 kind: tutorial
@@ -35,6 +35,10 @@ keywords: [三钱法, 掷币, 手动画卦, 本卦, 动爻, 之卦, 789698, 既�
 
 将 `789698` 录入观易，先核对屏幕上的六位数。左侧应为第 63 卦水火既济，九三、六四、九五同时变动，右侧为第 51 卦震为雷。
 
-对照[观易手机端的结果截图](/img/guanyi/mobile-reading.png)，先点九三读这一爻，再点六四。两次切换的是正在读的段落，右侧仍然展示三条动爻一起变化的结果。
+点「演示变化」，从第一幅本卦开始逐步向前。依次会看到九三由阳转阴、六四由阴转阳、九五由阳转阴。最后一幅应与结果页右侧的震卦相同。
 
-如果你的纸上记录显示相反的阴阳，检查字面、背面是否采用了同一套约定。更多例子见[观易的起卦规则与校验](https://github.com/AnyLemon/guanyi/blob/main/docs/起卦规则与校验.md)。
+[![水火既济的三条动爻和之卦震为雷](/img/guanyi/mobile-reading.png)](/img/guanyi/mobile-reading.png) [![演示变化时，逐步查看每一条动爻的翻转](/img/guanyi/mobile-trace.png)](/img/guanyi/mobile-trace.png)
+
+中间两幅只用于观察变化。回到结果页，点九三和六四可以分别阅读爻辞。想知道为什么导读会让你对读两卦的卦辞，见[分步读卦](/projects/guanyi/guided/)。
+
+如果你的纸上记录显示相反的阴阳，检查字面、背面是否采用了同一套约定。更多例子见[观易的起卦规则与校验](https://github.com/AnyLemon/guanyi/blob/139cfdb697e6a05d677af822fdafd42abd081d2a/docs/起卦规则与校验.md)。
